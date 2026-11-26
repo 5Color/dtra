@@ -1,6 +1,8 @@
+\ifdefined\XeTeXversion\else\pdfoutput=1\fi
 \documentclass[10pt]{article}
 
 \usepackage{lmodern}
+\usepackage[T1]{fontenc}
 \usepackage{amsmath,amssymb,amsthm}
 \usepackage{bm}
 \usepackage{booktabs}
@@ -15,7 +17,7 @@
 \usepackage{enumitem}
 \usepackage{fancyhdr}
 \usepackage[top=0.66in,bottom=0.66in,left=0.80in,right=0.80in]{geometry}
-\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=blue!55!black,urlcolor=blue!55!black]{hyperref}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=blue!55!black,urlcolor=blue!55!black,pdftitle={DTRA: Dynamic Topology Ring Architecture for Replay-Free Continual Visuomotor Control via Hyperspherical Isolation and Shared Motor Bases},pdfauthor={Seungjoon Son}]{hyperref}
 
 \linespread{1.05}
 \renewcommand{\arraystretch}{1.2}
@@ -39,7 +41,8 @@
 
 \author{
   \textbf{Seungjoon Son}\\
-  Independent AI \& Robotics Researcher, Daejeon, Republic of Korea\\
+  Independent Researcher, Daejeon, Republic of Korea\\
+  Email: \url{sonsjoon715@gmail.com}\\
   Repository: \url{https://github.com/5Color/dtra}\\
   Predecessor: \url{https://github.com/5Color/abk-vla}
 }
@@ -49,7 +52,7 @@
 \maketitle
 
 \begin{abstract}
-Continual visuomotor policy learning faces parameter interference, routing ambiguity when distinct scenes share identical language instructions, and growth in task-specific motor heads. We present \textbf{Dynamic Topology Ring Architecture (DTRA)}, a geometric parameter-isolation framework for Task-ID-free continual manipulation without raw-demonstration replay (retaining lightweight 96-vector key-validation exemplars per task during registration). DTRA combines hyperspherical routing on $\mathbb{S}^{63}$, No-Encroachment key refinement, Two-Stage Top-$M$ 3-modality Common-Mode Cancellation (CMC), and a \textbf{SharedBasisBank} for clamped $C^2$ cubic B-Spline action decoding ($N_{\text{cp}}=8$ on 7-DoF LIBERO-100; $N_{\text{cp}}=6$ on Meta-World). Consolidated parameters are frozen and excluded from subsequent \texttt{AdamW} parameter groups ($\nabla_\theta=0$), while episode-boundary reset clears active routing inertia. On sequential 7-DoF \textbf{LIBERO-100} ($\texttt{libero\_10}+\texttt{libero\_90}$, $K=100$, Mean $\pm$ Sample Std \texttt{ddof=1} across three seeds), DTRA Elastic achieves $\mathbf{87.00 \pm 1.06}$\% and DTRA Rigid achieves $86.67 \pm 0.81$\% (statistically comparable), outperforming matched-encoder Frozen MLP ($70.33 \pm 1.45$\%), Experience Replay 5\% ($39.47 \pm 1.81$\%), and naive continuous-control adaptations of published baselines (\texttt{DER++} $38.40\%$ / $29.70\%$ FR; \texttt{L2P} $1.20\%$; \texttt{O-LoRA} $1.00\%$; note that DTRA allocates $183.14\,$MB of isolated per-task nodes vs.\ $151.67\,$MB for Frozen MLP and $1.70\text{--}2.09\,$MB for monolithic baselines). Overall routing accuracy is $99.90 \pm 0.16$\%, duplicate-instruction routing is $\mathbf{99.68 \pm 0.55}$\%, and empirical success-rate forgetting is $2.69 \pm 0.82$\%. Zero-retrain extended evaluation on all three saved $K=100$ checkpoints across $n_{\text{eval}}=20$ initial states ($12{,}000$ rollouts total) confirms generalization to $15$ unseen initial states per task ($\mathbf{85.20 \pm 0.43}\%$ vs.\ $69.12 \pm 0.90\%$ overall; $\mathbf{84.80 \pm 0.44}\%$ vs.\ $68.82 \pm 0.91\%$ held-out \texttt{init[5:20]}). \texttt{SharedBasisBank} compresses motor basis slots by \textbf{73\%} ($100 \to 27$ bases, $3.81\,$MB), yielding a \textbf{5.33\%} total parameter reduction relative to unshared bases while per-task adapters remain $O(K)$, with $9.55 \pm 0.24$\,ms GPU policy latency. On three-seed Meta-World (\texttt{ddof=1}), causal ablation isolates Conv4 feature-noise regularization: disabling it lifts DTRA Full to $\mathbf{83.1 \pm 6.3}\%$ clean and $\mathbf{45.0 \pm 6.6}\%$ severe OOD SR ($0.0\%$ FR), while heavy regularization trades clean SR ($72.2 \pm 8.3\%$) for $51.4 \pm 5.4\%$ OOD SR.
+Continual visuomotor control must acquire sequential skills without forgetting, test-time task IDs, or raw-demonstration replay. We present Dynamic Topology Ring Architecture (DTRA), a parameter-isolation framework where frozen per-task modules are selected by hyperspherical routing keys on $\mathbb{S}^{63}$. New keys use a No-Encroachment constraint (with up to 96 cached key-validation vectors/task, no raw images/actions), a two-stage router re-ranks candidates via 3-modality common-mode cancellation (CMC), and actions are decoded as clamped cubic B-spline knots over a SharedBasisBank. On sequential 100-task LIBERO simulation (three seeds), DTRA reaches $87.00 \pm 1.06\%$ mean final success (Elastic) and $86.67 \pm 0.81\%$ (Rigid), versus $70.33 \pm 1.45\%$ for Frozen MLP and $39.47 \pm 1.81\%$ for 5\% experience replay. The gain comes from duplicate-instruction scenes ($99.68 \pm 0.55\%$ vs. $41.76 \pm 2.56\%$ routing; unique-instruction tasks match), where DTRA's router adds a visual signature bank absent from Frozen MLP. Across 20 initial states/task (12,000 zero-retrain rollouts), DTRA scores $85.20 \pm 0.43\%$ overall and $84.80 \pm 0.44\%$ on 15 unseen states (vs. $69.12 \pm 0.90\%$ / $68.82 \pm 0.91\%$). SharedBasisBank cuts basis slots by 73\% (100 to 27 bases, 3.81 MB; 5.33\% total parameter reduction), though per-task adapters still grow linearly (183.14 MB total). On 8-task Meta-World (0.0\% forgetting), disabling feature-noise regularization shifts DTRA from $72.2 \pm 8.3\%$ clean / $51.4 \pm 5.4\%$ severe OOD success to $83.1 \pm 6.3\%$ / $45.0 \pm 6.6\%$, compared with $85.6 \pm 3.8\%$ / $23.6 \pm 4.8\%$ (unregularized) and $90.8 \pm 3.6\%$ / $49.2 \pm 10.1\%$ (regularized) Frozen MLP. Elastic compliance offers no consistent gain over rigid adapters in either benchmark.
 \end{abstract}
 
 % ==========================================================================
@@ -72,12 +75,12 @@ However, scaling twenty-fold further to \textbf{LIBERO-100} ($K=100$ dual-camera
 \begin{figure}[ht!]
   \centering
   \includegraphics[width=0.78\textwidth]{../../outputs/figures/fig6_dtra_v3_architecture_schematic.png}
-  \caption{\textbf{DTRA end-to-end architecture and implementation scope boundary.} \textbf{Top:} Strict-parity multimodal perception (\texttt{Frozen ResNet-18} \texttt{L1}--\texttt{L3} + proprioception + \texttt{LightweightTextEncoder}), two-stage Top-$M$ 3-modality common-mode cancellation with No-Encroachment keys on $\mathbb{S}^{63}$, active hypertube + \texttt{SharedBasisBank} ($K=100 \to 27$ frozen bases), $C^2$ cubic B-Spline decoding, and episode-boundary state reset ($L_\infty$ optimizer drift $= 0.0$). Elliptical ring basis and active chunk snap-back apply to Meta-World; LIBERO-100 uses \texttt{theta\_head} and episode-boundary inertia reset with write-only diagnostic buffers (Sections~\ref{sec:node_arch} \&~\ref{sec:state_reset}). \textbf{Bottom:} Explicit scope separation between the implemented \emph{Cell} / single-ring \emph{Region} ($K=100$) modules validated in this paper and the conceptual \emph{Organ} ($10^4\text{--}10^8$ tasks) future work roadmap.}
+  \caption{\textbf{DTRA end-to-end architecture and implementation scope boundary.} \textbf{Top:} Shared-backbone multimodal perception (\texttt{Frozen ResNet-18} \texttt{L1}--\texttt{L3} + proprioception + \texttt{LightweightTextEncoder}), two-stage Top-$M$ 3-modality common-mode cancellation with No-Encroachment keys on $\mathbb{S}^{63}$, active hypertube + \texttt{SharedBasisBank} ($K=100 \to 27$ frozen bases), $C^2$ cubic B-Spline decoding, and episode-boundary state reset ($L_\infty$ optimizer drift $= 0.0$). Elliptical ring basis and active chunk snap-back apply to Meta-World; LIBERO-100 uses \texttt{theta\_head} and episode-boundary inertia reset with write-only diagnostic buffers (Sections~\ref{sec:node_arch} \&~\ref{sec:state_reset}). \textbf{Bottom:} Explicit scope separation between the implemented \emph{Cell} / single-ring \emph{Region} ($K=100$) modules validated in this paper and the conceptual \emph{Organ} ($10^4\text{--}10^8$ tasks) future work roadmap.}
   \label{fig:dtra_v3_arch}
 \end{figure}
 
 \textbf{Core Contributions (Region Scope).}
-DTRA addresses these challenges under matched frozen-encoder parity:
+DTRA addresses these challenges under a shared frozen-encoder protocol:
 \begin{itemize}[leftmargin=*,itemsep=1.5pt,topsep=2pt]
   \item \textbf{No-Encroachment Margin Refinement:} Caches prior anchors $\mu_j$, self-similarity floors $s_{jj} = \cos(\mu_j, \mathbf{k}_j)$, and lightweight key-validation exemplars ($\le 96$ query vectors/task; no raw image/action replay) to prevent new keys from encroaching on prior Voronoi cells.
   \item \textbf{Two-Stage Top-$M$ 3-Modality CMC:} Retrieves Top-$M$ ($M=5$) candidates via $O(K)$ cosine scan, then conditionally strips candidate-local common modes across dedicated visual ($4\times 4+2\times 2+\text{DoG}$), proprioceptive, and language banks, lifting $K=100$ \texttt{Dup-Lang} routing from $41.76 \pm 2.56$\% to $\mathbf{99.68 \pm 0.55}$\%.
@@ -93,7 +96,7 @@ DTRA addresses these challenges under matched frozen-encoder parity:
 \subsection{Continual Learning and Parameter Isolation}
 Continual learning algorithms negotiate the stability--plasticity dilemma~\cite{mccloskey1989catastrophic,french1999catastrophic,parisi2019continual}. Regularization methods such as Elastic Weight Consolidation (EWC)~\cite{kirkpatrick2017ewc}, Synaptic Intelligence (SI)~\cite{zenke2017si}, Memory Aware Synapses (MAS)~\cite{aljundi2018mas}, and Riemannian Walk~\cite{chaudhry2018rwalk} penalize quadratic drift around prior optima, yet still fail when sequential gradients overwrite sensitive low-level visuomotor pathways. Rehearsal methods such as GEM~\cite{lopezpaz2017gem}, A-GEM~\cite{chaudhry2019agem}, Experience Replay (CLEAR)~\cite{rolnick2019clear}, and Dark Experience Replay (DER++)~\cite{buzzega2020der} buffer historical demonstrations, sacrificing pure replay-free autonomy and struggling when buffer capacity saturates at $K=100$. Even in continual LLM fine-tuning, recent studies show that while on-policy replay reduces short-horizon drift~\cite{chen2026opr}, composing generative replay, self-distillation, weight regularization, and merged LoRA across $100$ sequential tasks still leaves substantial long-horizon forgetting~\cite{zhang2026composecl}, motivating strict parameter isolation at $K=100$.
 
-Parameter-isolation architectures---including Progressive Neural Networks~\cite{rusu2016pnn}, PackNet~\cite{mallya2018packnet}, and Hard Attention to the Task~\cite{serra2018hat}---prevent gradient interference structurally, yet either require ground-truth test-time Task-IDs or scale linearly in active forward compute. In lifelong robot manipulation specifically, \textbf{BUDS}~\cite{zhu2022buds} and \textbf{LOTUS}~\cite{wan2024lotus} discover hierarchical reusable skills for continual imitation learning (including real-robot validation in LOTUS), while \textbf{TAIL}~\cite{liu2024tail} isolates task-specific PEFT adapters atop large pretrained models with low per-task memory overhead. Prompt-pool approaches such as L2P~\cite{wang2022l2p}, DualPrompt~\cite{wang2022dualprompt}, and CODA-Prompt~\cite{smith2023coda} route frozen vision backbones without Task-IDs, and are evaluated alongside DER++ and O-LoRA under matched frozen-encoder parity in Section~\ref{sec:experiments}. Table~\ref{tab:paradigm_compare} contrasts these paradigms structurally against DTRA.
+Parameter-isolation architectures---including Progressive Neural Networks~\cite{rusu2016pnn}, PackNet~\cite{mallya2018packnet}, and Hard Attention to the Task~\cite{serra2018hat}---prevent gradient interference structurally, yet either require ground-truth test-time Task-IDs or scale linearly in active forward compute. In lifelong robot manipulation specifically, \textbf{BUDS}~\cite{zhu2022buds} and \textbf{LOTUS}~\cite{wan2024lotus} discover hierarchical reusable skills for continual imitation learning (including real-robot validation in LOTUS), while \textbf{TAIL}~\cite{liu2024tail} isolates task-specific PEFT adapters atop large pretrained models with low per-task memory overhead. Prompt-pool approaches such as L2P~\cite{wang2022l2p}, DualPrompt~\cite{wang2022dualprompt}, and CODA-Prompt~\cite{smith2023coda} route frozen vision backbones without Task-IDs, and are evaluated alongside DER++ and O-LoRA under a shared frozen-encoder protocol in Section~\ref{sec:experiments}. Table~\ref{tab:paradigm_compare} contrasts these paradigms structurally against DTRA.
 
 
 \begin{table}[ht!]
@@ -104,7 +107,7 @@ Parameter-isolation architectures---including Progressive Neural Networks~\cite{
   \setlength{\tabcolsep}{1.9pt}
   \begin{tabular}{lccccccc}
     \toprule
-    \textbf{Paradigm / Method} & \textbf{Task-Free} & \textbf{No Raw Rep.} & \textbf{$\nabla_\theta=0$} & \textbf{Active} & \textbf{Scaling} & \textbf{Dup-Lang} & \textbf{No VLM} \\
+    \textbf{Paradigm / Method} & \textbf{Task-Free} & \textbf{No Raw Rep.} & \textbf{$\nabla_\theta=0$} & \shortstack{\textbf{Decoder}\\\textbf{cost}} & \textbf{Scaling} & \textbf{Dup-Lang} & \textbf{No VLM} \\
     \midrule
     Naive Fine-Tuning & \checkmark & \checkmark & $\times$ & $O(1)$ & Monolith & $\times$ & \checkmark \\
     EWC / RWalk~\cite{kirkpatrick2017ewc,chaudhry2018rwalk} & \checkmark & \checkmark & $\times$ & $O(1)$ & Monolith+Pen. & $\times$ & \checkmark \\
@@ -125,15 +128,15 @@ Parameter-isolation architectures---including Progressive Neural Networks~\cite{
 \subsection{Visuomotor Action Chunking and Continual PEFT Approaches}
 Building on end-to-end deep visuomotor policies and spatial feature autoencoders~\cite{levine2016end,finn2016deep}, modern action chunking policies including ACT~\cite{zhao2023act}, Diffusion Policy~\cite{chi2023diffusion}, Octo~\cite{octo2024}, OpenVLA~\cite{kim2024openvla}, $\pi_0$~\cite{black2024pi0}, and 3D view transformers~\cite{shridhar2022peract,goyal2023rvt} stabilize closed-loop control by predicting temporally extended trajectories, whereas classical movement primitives (DMPs~\cite{ijspeert2013dmp}, ProMP~\cite{paraschos2013promp}) and spline frameworks~\cite{piegl1997nurbs,deboor1978splines} represent motions analytically. Extending ABK-VLA~\cite{son2026abkvla}, DTRA compresses chunks into smooth $C^2$-continuous cubic B-Spline knots.
 
-In continual parameter-efficient fine-tuning (PEFT)~\cite{hu2022lora}, gradient projection memory~\cite{saha2021gpm} and orthogonal LoRA variants such as O-LoRA~\cite{wang2023olora}, InfLoRA~\cite{liang2024inflora}, residual-gradient adaptation in \textbf{KeepLoRA}~\cite{luo2026keeplora} (continual VLM and visual classification), and diffusion-domain bilevel orthogonal LoRA in \textbf{SeqLoRA}~\cite{parsa2026seqlora} (multi-concept text-to-image generation) constrain adapter updates inside shared matrices. Extending replay-free continual adaptation into robotic foundation models, \textbf{OrthoSkillVLA}~\cite{wang2026orthoskill} applies gradient-informed orthogonal subspace constraints and MoE heads to pretrained VLAs across skill-incremental LIBERO subsets; \textbf{SAMBAR}~\cite{shrivastava2026sambar} formulates replay-free VLA adaptation as constrained optimization via the method of multipliers with selective parameter anchoring; and \textbf{$\text{R}^2$-WAM}~\cite{fang2026r2wam} performs data-free continual learning in video-based World Action Models via rectified generative rollout replay with an agentic VLM evaluator. Because these methods rely on large pretrained VLA or video-generation WAM backbones evaluated under suite- or skill-incremental curricula rather than a single VLM-free $100$-task sequential stream, we discuss them structurally without direct numerical ranking, while directly benchmarking published continual learning baselines (EWC, ER, DER++, L2P, and O-LoRA) under strict matched-encoder parity.
+In continual parameter-efficient fine-tuning (PEFT)~\cite{hu2022lora}, gradient projection memory~\cite{saha2021gpm} and orthogonal LoRA variants such as O-LoRA~\cite{wang2023olora}, InfLoRA~\cite{liang2024inflora}, residual-gradient adaptation in \textbf{KeepLoRA}~\cite{luo2026keeplora} (continual VLM and visual classification), and diffusion-domain bilevel orthogonal LoRA in \textbf{SeqLoRA}~\cite{parsa2026seqlora} (multi-concept text-to-image generation) constrain adapter updates inside shared matrices. Extending replay-free continual adaptation into robotic foundation models, \textbf{OrthoSkillVLA}~\cite{wang2026orthoskill} applies gradient-informed orthogonal subspace constraints and MoE heads to pretrained VLAs across skill-incremental LIBERO subsets; \textbf{SAMBAR}~\cite{shrivastava2026sambar} formulates replay-free VLA adaptation as constrained optimization via the method of multipliers with selective parameter anchoring; and \textbf{$\text{R}^2$-WAM}~\cite{fang2026r2wam} performs data-free continual learning in video-based World Action Models via rectified generative rollout replay with an agentic VLM evaluator. Because these methods rely on large pretrained VLA or video-generation WAM backbones evaluated under suite- or skill-incremental curricula rather than a single VLM-free $100$-task sequential stream, we discuss them structurally without direct numerical ranking, while directly benchmarking published continual learning baselines (EWC, ER, DER++, L2P, and O-LoRA) under a shared frozen-backbone protocol.
 
 % ==========================================================================
 \section{Mathematical Preliminaries}
 \label{sec:prelim}
 % ==========================================================================
 
-\subsection{Strict-Parity Multimodal Hyperspherical Embedding (\texorpdfstring{$\mathbb{S}^{63}$}{S63})}
-At each control step $t$, all compared parity arms share an identical feature extractor $\mathcal{E}(\cdot)$ combining:
+\subsection{Shared-Backbone Multimodal Hyperspherical Embedding (\texorpdfstring{$\mathbb{S}^{63}$}{S63})}
+At each control step $t$, all compared arms share one frozen feature backbone $\mathcal{E}(\cdot)$ combining:
 \begin{enumerate}[leftmargin=*,itemsep=1.5pt]
   \item \textbf{Dual-Camera Visual Encoding:} On LIBERO-100, agent-view and wrist-camera RGB frames pass through a frozen ImageNet-pretrained \texttt{ResNet-18}~\cite{he2016resnet} truncated after \texttt{layer3} (\texttt{L1}--\texttt{L3}, $256\times 8\times 8$ maps), plus 12-d proprioceptive states $\mathbf{q}_t$. Stage-1 key extraction uses \texttt{GAP}+$2\times 2$ pooled features from both cameras ($2{,}560$-d), whereas Stage-2 CMC reranking extracts centered $4\times 4$+$2\times 2$+$3\times 3$ Difference-of-Gaussians (DoG) features from agent-view plus centered $2\times 2$ wrist features ($6{,}400$-d). On Meta-World, a lightweight \texttt{Conv4} + 4-d proprioception encoder is trained on Task~0 and frozen for Tasks~1--7 alongside a fixed DoG visual key extractor.
   \item \textbf{Deterministic Text Instruction Hashing:} Instructions are encoded deterministically by \texttt{Lightweight}\allowbreak\texttt{TextEncoder} without learned LLM weights into unit vector $\ell_{\text{task}}$ (CRC32 hashing of word unigrams, bigrams, trigrams, and character 2-, 3-, and 4-grams into $128$-d on LIBERO-100; SHA-256 word unigrams + character 3-grams with fixed $512 \to 64$ QR projection on Meta-World).
@@ -227,8 +230,8 @@ At episode termination, \texttt{episode\_snap\_back()} resets active routing ine
 \label{sec:experiments}
 % ==========================================================================
 
-\subsection{Strict-Parity Experimental Protocol \& Step-1 Invariants}
-We evaluate all baselines and DTRA variants under strict encoder parity ($\mathcal{E}$ identical across arms, no external VLMs, full hyperparameter schedule in Appendix~Table~\ref{tab:hyperparams}; \texttt{--stream-tasks} single-task staging keeps DTRA, Frozen MLP, and O-LoRA peak VRAM $\le 2.8\,$GB on RTX~3090, while replay and prompt-pool arms require up to $6.0\,$GB, Appendix~Table~\ref{tab:libero_resources}). Prior to multi-benchmark runs, six Step-1 dynamical tests (\texttt{sim\_dtra\_}\allowbreak\texttt{tube\_dynamics.py}) and five module tests (\texttt{test\_dtra\_}\allowbreak\texttt{v3\_modules.py}) confirm zero NaN gradients, $0.0000$ post-snap deformation, $25.0\%$ sparse active ratio ($75.0\%$ pruned), $+0.1648$ compatible recall, No-Encroachment margin retention, and exact $0.0$ \texttt{AdamW} silent drift on frozen bases.
+\subsection{Shared-Backbone Experimental Protocol \& Step-1 Invariants}
+We evaluate all baselines and DTRA variants under a shared frozen-backbone protocol ($\mathcal{E}$ shared across arms, with DTRA's additional CMC signature bank described in Sec.~6.3; no external VLMs, full hyperparameter schedule in Appendix~Table~\ref{tab:hyperparams}; \texttt{--stream-tasks} single-task staging keeps DTRA, Frozen MLP, and O-LoRA peak VRAM $\le 2.8\,$GB on RTX~3090, while replay and prompt-pool arms require up to $6.0\,$GB, Appendix~Table~\ref{tab:libero_resources}). Prior to multi-benchmark runs, six Step-1 dynamical tests (\texttt{sim\_dtra\_}\allowbreak\texttt{tube\_dynamics.py}) and five module tests (\texttt{test\_dtra\_}\allowbreak\texttt{v3\_modules.py}) confirm zero NaN gradients, $0.0000$ post-snap deformation, $25.0\%$ sparse active ratio ($75.0\%$ pruned), $+0.1648$ compatible recall, No-Encroachment margin retention, and exact $0.0$ \texttt{AdamW} silent drift on frozen bases.
 
 \begin{figure}[ht!]
   \centering
@@ -246,7 +249,7 @@ We evaluate all baselines and DTRA variants under strict encoder parity ($\mathc
   \setlength{\tabcolsep}{2.6pt}
   \begin{tabular}{lcccccc}
     \toprule
-    \textbf{Method (Parity Arms \& External CL)} & \textbf{Clean~(\%)} & \textbf{FR~(\%)$\downarrow$} & \textbf{C.\,Rte~(\%)} & \textbf{OOD~(\%)} & \textbf{O.\,Rte~(\%)} & \textbf{CPU~(ms)} \\
+    \shortstack[l]{\textbf{Method (Shared-Backbone}\\\textbf{Arms \& External CL)}} & \textbf{Clean~(\%)} & \textbf{FR~(\%)$\downarrow$} & \textbf{C.\,Rte~(\%)} & \textbf{OOD~(\%)} & \textbf{O.\,Rte~(\%)} & \textbf{CPU~(ms)} \\
     \midrule
     ABK-VLA v1.1.3 (DoG Vision) & $82.8 \pm 3.2$ & $\mathbf{0.0 \pm 0.0}$ & 99.7 & $2.2 \pm 1.3$ & 34.7 & $0.27 \to 0.83$ \\
     Frozen Slot MLP (Vision) & $45.8 \pm 4.3$ & $20.0 \pm 1.0$ & 99.2 & $25.0 \pm 3.6$ & 94.4 & $0.21 \to 0.21$ \\
@@ -254,7 +257,7 @@ We evaluate all baselines and DTRA variants under strict encoder parity ($\mathc
     Frozen Slot MLP (Multimodal) & $\mathbf{85.6 \pm 3.8}$ & $\mathbf{0.0 \pm 0.0}$ & \textbf{100.0} & $23.6 \pm 4.8$ & \textbf{100.0} & $\mathbf{0.21 \to 0.20}$ \\
     DTRA Rigid ($\alpha=0$, MM) & $77.8 \pm 4.3$ & $\mathbf{0.0 \pm 0.0}$ & \textbf{100.0} & $\mathbf{53.6 \pm 8.3}$ & \textbf{100.0} & $1.86 \to 1.87$ \\
     \textbf{DTRA Full (Feat-Reg, Ours)} & $72.2 \pm 8.3$ & $\mathbf{0.0 \pm 0.0}$ & \textbf{100.0} & $51.4 \pm 5.4$ & \textbf{100.0} & $1.87 \to 1.87$ \\
-    \textbf{DTRA Full (No Feat-Reg, Ours)} & $83.1 \pm 6.3$ & $\mathbf{0.0 \pm 0.0}$ & \textbf{100.0} & $45.0 \pm 6.6$ & \textbf{100.0} & $1.87 \to 1.87$$^\dagger$ \\
+    \textbf{DTRA Full (No Feat-Reg, Ours)} & $83.1 \pm 6.3$ & $\mathbf{0.0 \pm 0.0}$ & \textbf{100.0} & $45.0 \pm 6.6$ & \textbf{100.0} & $1.87 \to 1.87^{\dagger}$ \\
     \midrule
     DER++ (5\% Buffer + Dark Distill.) & $73.3 \pm 4.4$ & $22.9 \pm 3.3$ & --- & $13.6 \pm 8.9$ & --- & --- \\
     L2P (Prompt Pool, Replay-Free) & $16.7 \pm 4.4$ & $79.4 \pm 13.3$ & --- & $17.5 \pm 8.7$ & --- & --- \\
@@ -273,26 +276,26 @@ Scaling twenty-fold to $100$ sequential 7-DoF manipulation tasks (\texttt{libero
   \item \textbf{Baseline Voronoi Collapse vs.\ DTRA Routing Preservation:} Starting from $100.0\%$ routing at $K=10$, \texttt{arm\_frozen\_mlp} collapses steadily under key interference to $\mathbf{41.76 \pm 2.56}$\% \texttt{Dup-Lang} routing at $K=100$, dragging Mean SR down to $\mathbf{70.33 \pm 1.45}$\%. DTRA's No-Encroachment refinement and 3-modality Top-$M$ CMC sustain $100.0\%$ routing through $K=70$ and $\mathbf{99.90 \pm 0.16}$\% overall / $\mathbf{99.68 \pm 0.55}$\% \texttt{Dup-Lang} at $K=100$ (\textbf{$+57.93$\,pp} over Frozen MLP).
   \item \textbf{Full $N=3$ Retention (Elastic $\approx$ Rigid):} Across all three training seeds (3-seed \texttt{\_locked.json} Mean $\pm$ Sample Std across Seeds~[42, 100, 2026], \texttt{ddof=1}), \texttt{arm\_dtra\_elastic} reaches $\mathbf{87.00 \pm 1.06}$\% Mean Final SR (\textbf{$+16.67$\,pp} over Frozen MLP) and \texttt{arm\_dtra\_rigid} reaches $\mathbf{86.67 \pm 0.81}$\% ($N=3$, $2.56 \pm 1.11$\% FR). Elastic and Rigid are statistically comparable ($+0.33\,$pp, with Rigid higher on Seed~2026: $87.6\%$ vs.\ $85.8\%$), confirming that the main LIBERO-100 gain comes from routing stability and parameter isolation rather than elastic compliance alone.
   \item \textbf{External CL Baselines at $K=100$ (Capacity \& Adaptation Caveats) \& Basis Sharing:} Under identical frozen ResNet-18 perception (Seed~42), \texttt{DER++}~\cite{buzzega2020der} ($1.70\,$MB monolithic head, 5\% buffer + distillation) declines from $68.00\%$ ($K=10$) to $38.40\%$ at $K=100$ ($29.70\%$ FR; $12.00\%$ on earliest tasks \texttt{libero\_10}), alongside \texttt{arm\_er\_5pct} ($39.47 \pm 1.81$\%, $26.33 \pm 4.24$\% FR). Naive continuous-control adaptations of \texttt{L2P}~\cite{wang2022l2p} ($1.20\%$, $51.72\%$ FR) and \texttt{O-LoRA}~\cite{wang2023olora} ($1.00\%$, $42.63\%$ FR) collapse severely; as detailed in Section~\ref{sec:discussion}, these single-network baselines operate at $88{\times}\text{--}108{\times}$ smaller parameter capacity than DTRA ($183.14\,$MB vs.\ $1.70\text{--}2.09\,$MB) and face non-transformer adaptation constraints. Meanwhile, \texttt{SharedBasisBank} saturates at \textbf{27 frozen knot bases} ($3.81\,$MB, $73\%$ basis-slot reduction / $5.33\%$ total parameter reduction).
-  \item \textbf{Zero-Retrain Extended $n_{\text{eval}}=20$ Verification ($12{,}000$ Rollouts):} Evaluating all three saved $K=100$ checkpoints across $20$ initial states/task ($6{,}000$ rollouts/arm, Table~\ref{tab:libero100_neval20}) confirms zero overfitting to \texttt{init[0:5]}: \texttt{arm\_dtra\_elastic} sustains $\mathbf{85.20 \pm 0.43}\%$ overall (descriptive pooled binomial 95\% Wilson CI $[84.3, 86.1]\%$) and $\mathbf{84.80 \pm 0.44}\%$ on $15$ unseen initial states \texttt{init[5:20]} ($[83.7, 85.8]\%$), outperforming \texttt{arm\_frozen\_mlp} ($69.12 \pm 0.90\%$ overall; $68.82 \pm 0.91\%$ held-out) by $\mathbf{+16.08}\,$\textbf{pp} overall and $\mathbf{+52.72}\,$\textbf{pp} on \texttt{Dup-Lang} ($89.06\%$ vs.\ $36.33\%$; $99.94\%$ vs.\ $41.80\%$ routing), while matching on \texttt{Unique-Lang} ($83.55\%$ vs.\ $83.17\%$, $+0.38\,$pp).
+  \item \textbf{Zero-Retrain Extended $n_{\text{eval}}=20$ Verification ($12{,}000$ Rollouts):} Evaluating all three saved $K=100$ checkpoints across $20$ initial states/task ($6{,}000$ rollouts/arm, Table~\ref{tab:libero100_neval20}) indicates limited overfitting to \texttt{init[0:5]}: \texttt{arm\_dtra\_elastic} sustains $\mathbf{85.20 \pm 0.43}\%$ overall (descriptive pooled binomial 95\% Wilson CI $[84.3, 86.1]\%$) and $\mathbf{84.80 \pm 0.44}\%$ on $15$ unseen initial states \texttt{init[5:20]} ($[83.7, 85.8]\%$), outperforming \texttt{arm\_frozen\_mlp} ($69.12 \pm 0.90\%$ overall; $68.82 \pm 0.91\%$ held-out) by $\mathbf{+16.08}\,$\textbf{pp} overall and $\mathbf{+52.72}\,$\textbf{pp} on \texttt{Dup-Lang} ($89.06\%$ vs.\ $36.33\%$; $99.94\%$ vs.\ $41.80\%$ routing), while matching on \texttt{Unique-Lang} ($83.55\%$ vs.\ $83.17\%$, $+0.38\,$pp).
 \end{enumerate}
 
 \begin{figure}[ht!]
   \centering
   \includegraphics[width=0.86\textwidth]{../../outputs/figures/fig7_libero100_scaling_curves.png}
-  \caption{\textbf{LIBERO-100 ($K=10 \to 100$) continual scaling curves under strict encoder parity.} \textbf{(A)} Milestone Mean Success Rate across all 7 parity arms ($K=10\text{--}100$), contrasting DTRA against Frozen MLP, ER~5\%, DER++, L2P, and O-LoRA. \textbf{(B)} Duplicate-Instruction (\texttt{Dup-Lang}) routing retention vs.\ Frozen MLP Voronoi collapse. \textbf{(C)} \texttt{SharedBasisBank} sub-linear saturation ($100 \to 27$ bases, $73\%$ basis-slot reduction). \textbf{(D)} Final $K=100$ Mean SR vs.\ Forgetting Rate across all 7 parity arms (error bars show sample std \texttt{ddof=1} on $N=3$ core arms).}
+  \caption{\textbf{LIBERO-100 ($K=10 \to 100$) continual scaling curves under a shared frozen-backbone protocol.} \textbf{(A)} Milestone Mean Success Rate across all 7 compared arms ($K=10\text{--}100$), contrasting DTRA against Frozen MLP, ER~5\%, DER++, L2P, and O-LoRA. \textbf{(B)} Duplicate-Instruction (\texttt{Dup-Lang}) routing retention vs.\ Frozen MLP Voronoi collapse. \textbf{(C)} \texttt{SharedBasisBank} sub-linear saturation ($100 \to 27$ bases, $73\%$ basis-slot reduction). \textbf{(D)} Final $K=100$ Mean SR vs.\ Forgetting Rate across all 7 compared arms (error bars show sample std \texttt{ddof=1} on $N=3$ core arms).}
   \label{fig:libero100_scaling}
 \end{figure}
 
 
 \begin{table}[ht!]
   \centering
-  \caption{LIBERO-100 ($K=10 \to 100$, \texttt{libero\_10 + libero\_90}) Continual Scaling SR Trajectory under Strict Encoder Parity ($N=3$ across Seeds~[42, 100, 2026] for all four core arms; Seed~42 for external baselines DER++, L2P, O-LoRA; full multi-metric milestones in Appendix~Table~\ref{tab:libero100_milestones}). Bold marks the highest SR per milestone.}
+  \caption{LIBERO-100 ($K=10 \to 100$, \texttt{libero\_10 + libero\_90}) Continual Scaling SR Trajectory under Shared Frozen-Backbone Protocol ($N=3$ across Seeds~[42, 100, 2026] for all four core arms; Seed~42 for external baselines DER++, L2P, O-LoRA; full multi-metric milestones in Appendix~Table~\ref{tab:libero100_milestones}). Bold marks the highest SR per milestone.}
   \label{tab:libero100_traj}
   \small
   \setlength{\tabcolsep}{3.5pt}
   \begin{tabular}{lccccc}
     \toprule
-    \textbf{Arm (Strict Parity)} & \textbf{$K=10$ SR} & \textbf{$K=30$ SR} & \textbf{$K=50$ SR} & \textbf{$K=70$ SR} & \textbf{$K=100$ Final} \\
+    \textbf{Arm (Shared Backbone)} & \textbf{$K=10$ SR} & \textbf{$K=30$ SR} & \textbf{$K=50$ SR} & \textbf{$K=70$ SR} & \textbf{$K=100$ Final} \\
     \midrule
     Frozen MLP & $82.00 \pm 5.29$\% & $85.11 \pm 3.42$\% & $79.07 \pm 0.61$\% & $76.48 \pm 1.19$\% & $70.33 \pm 1.45$\% \\
     ER 5\% (Replay) & $58.67 \pm 6.11$\% & $56.67 \pm 8.19$\% & $52.00 \pm 5.41$\% & $47.43 \pm 4.98$\% & $39.47 \pm 1.81$\% \\
@@ -371,7 +374,7 @@ We highlight six important limitations and methodological caveats verified direc
 \begin{enumerate}[leftmargin=*,itemsep=1.5pt,topsep=2pt]
   \item \textbf{Parameter Capacity Ratio ($88{\times}\text{--}108{\times}$) \& Linear $O(K)$ Node Growth:} Although \texttt{SharedBasisBank} reduces knot-basis slots by $73\%$ ($100 \to 27$, $3.81\,$MB), per-task \texttt{LIBEROHypertubeNode} adapters occupy $179.33\,$MB ($97.92\%$ of total policy memory), yielding only a $5.33\%$ total parameter reduction ($183.14\,$MB vs.\ Frozen MLP $151.67\,$MB and monolithic ER/DER++/L2P/O-LoRA heads at $1.70\text{--}2.09\,$MB; Appendix~Table~\ref{tab:libero_resources}; non-parameter buffers add $\sim 9.2\,$MB for DTRA projections/exemplars and $\sim 3.1\,$MB for O-LoRA frozen subspace buffers). True sub-linear total memory requires sharing spatial adapters across tasks (e.g., PackNet or TAIL-style lightweight adapters) in future work.
   \item \textbf{Routing Feature Asymmetry \& Missing \texttt{Frozen MLP + CMC} Ablation:} On LIBERO-100, DTRA's Stage-2 CMC uses a dedicated $6{,}400$-d $4\times 4+2\times 2+\text{DoG}$ visual signature bank plus $\le 96$ cached key-validation exemplars/task (\texttt{\_val\_queries}, $9{,}600$ unit vectors at $K=100$; no raw images/actions), whereas \texttt{Frozen MLP} used 1-stage $2\times 2$ key routing. Because \texttt{Unique-Lang} performance is nearly identical ($83.55\%$ vs.\ $83.17\%$), isolating \texttt{Frozen MLP + No-Encroachment + CMC} remains a key future ablation to decouple router gains from node architecture.
-  \item \textbf{External CL Adaptation Caveats (\texttt{L2P} / \texttt{O-LoRA} / \texttt{DER++}):} Our matched-encoder LIBERO-100 external baselines evaluate Seed~42 (complemented by 3-seed Meta-World and an independent A6000 O-LoRA run at $0.40\%$) and represent straightforward non-transformer adaptations rather than upper bounds of those methods: \texttt{L2P} updates its shared MLP head without freezing across tasks (degrading toward naive fine-tuning), \texttt{O-LoRA} freezes its \texttt{SpatialContextAdapter} after Task~0 and saturates the $256$-d orthogonal subspace ($99 \times 8 = 792 > 256$), and \texttt{DER++} uses untuned $\alpha=\beta=0.5$ with $1.70\,$MB capacity (and exhibited cross-run variance of $68.3\text{--}84.2\%$ across separate Meta-World runs). Direct comparison against LIBERO-native \texttt{PackNet}, \texttt{LOTUS}, and \texttt{TAIL} at matched parameter budgets remains future work.
+  \item \textbf{External CL Adaptation Caveats (\texttt{L2P} / \texttt{O-LoRA} / \texttt{DER++}):} Our shared-backbone LIBERO-100 external baselines evaluate Seed~42 (complemented by 3-seed Meta-World and an independent A6000 O-LoRA run at $0.40\%$) and represent straightforward non-transformer adaptations rather than upper bounds of those methods: \texttt{L2P} updates its shared MLP head without freezing across tasks (degrading toward naive fine-tuning), \texttt{O-LoRA} freezes its \texttt{SpatialContextAdapter} after Task~0 and saturates the $256$-d orthogonal subspace ($99 \times 8 = 792 > 256$), and \texttt{DER++} uses untuned $\alpha=\beta=0.5$ with $1.70\,$MB capacity (and exhibited cross-seed variance of $68.3\text{--}76.7\%$ across seeds). Direct comparison against LIBERO-native \texttt{PackNet}, \texttt{LOTUS}, and \texttt{TAIL} at matched parameter budgets remains future work.
   \item \textbf{Meta-World Clean-vs-OOD Trade-Off, Paraphrase \& Official Test Split:} Our 3-seed Meta-World causal ablation (\texttt{ddof=1}) confirms that disabling Conv4 feature-noise regularization ($p=0,\sigma=0$) lifts DTRA Full from $72.2 \pm 8.3\%$ to $83.1 \pm 6.3\%$ clean SR while preserving $45.0 \pm 6.6\%$ severe OOD SR (whereas adding identical regularization to Frozen MLP yields $90.8 \pm 3.6\%$ clean / $49.2 \pm 10.1\%$ OOD on sparse $K=8$ tasks). Hashed text encoding severely limits free-form paraphrase generalization (3-seed Meta-World paraphrase SR: $26.1 \pm 5.1\%$ for DTRA Full vs.\ $61.1 \pm 5.5\%$ for Frozen MLP), and on the official \texttt{ml1.test\_tasks} split Frozen MLP outperforms DTRA Full ($87.5\%$ vs.\ $75.0\%$).
   \item \textbf{Statistical \& Evaluation Boundaries:} Mid-stream LIBERO-100 checkpoints use $n_{\text{eval}}=5$; final $K=100$ generalization is verified at $n_{\text{eval}}=20$ ($12{,}000$ rollouts, Table~\ref{tab:libero100_neval20}), though pooled Wilson CIs are descriptive binomial intervals that ignore task/seed clustering. \texttt{DTRA Rigid} ($86.67\%$) and \texttt{DTRA Elastic} ($87.00\%$) are statistically indistinguishable at $K=100$.
   \item \textbf{Simulation Scope \& Deterministic Regression:} All experiments run in MuJoCo simulation with distinct-scene \texttt{Dup-Lang} pairs; intra-scene duplicate-instruction disambiguation, multimodal action distributions (where diffusion/CVAE policies excel), and real-world physical robot validation remain essential future work.
@@ -423,7 +426,7 @@ C.~Chi, S.~Feng, Y.~Du, Z.~Xu, E.~Cousineau, B.~Burchfiel, and S.~Song, ``Diffus
 M.~Shridhar, L.~Manuelli, and D.~Fox, ``Perceiver-Actor: A multi-task transformer for robotic manipulation,'' in \emph{Proc.\ Conf.\ Robot Learn.\ (CoRL)}, 2022.
 
 \bibitem{goyal2023rvt}
-A.~Goyal, J.~Xu, Y.~Guo, V.~Blukis, Y.-W.~Chao, and D.~Fox, ``RVT: Robotic view transformer for 3D object manipulation,'' in \emph{Proc.\ Int.\ Conf.\ Mach.\ Learn.\ (ICML)}, 2023.
+A.~Goyal, J.~Xu, Y.~Guo, V.~Blukis, Y.-W.~Chao, and D.~Fox, ``RVT: Robotic view transformer for 3D object manipulation,'' in \emph{Proc.\ Conf.\ Robot Learn.\ (CoRL)}, PMLR vol.~229, pp.~694--710, 2023.
 
 \bibitem{levine2016end}
 S.~Levine, C.~Finn, T.~Darrell, and P.~Abbeel, ``End-to-end training of deep visuomotor policies,'' \emph{J.\ Mach.\ Learn.\ Res.\ (JMLR)}, vol.~17, no.~39, pp.~1--40, 2016.
@@ -624,7 +627,7 @@ Because inactive cells and unreferenced motor bases remain idle behind gated Top
 \section{LIBERO-100 Detailed Milestone Splits, Stratified Scenes \& Reproducibility}
 \label{app:libero_details}
 
-Table~\ref{tab:seed_registry} documents the exact provenance of every LIBERO-100 ($K=100$) JSON artifact bound to this manuscript, and Table~\ref{tab:libero100_milestones} provides the complete five-checkpoint evaluation trajectory across all parity arms and external continual baselines. All summary tables strictly parse finalized JSON artifacts ($N=3$ across Seeds~[42, 100, 2026] for all four core arms; Seed~42 for external baselines \texttt{DER++}, \texttt{L2P}, and \texttt{O-LoRA}; plus $12{,}000$-rollout $n_{\text{eval}}=20$ zero-retrain verification on saved $K=100$ checkpoints).
+Table~\ref{tab:seed_registry} documents the exact provenance of every LIBERO-100 ($K=100$) JSON artifact bound to this manuscript, and Table~\ref{tab:libero100_milestones} provides the complete five-checkpoint evaluation trajectory across all compared arms and external continual baselines. All summary tables strictly parse finalized JSON artifacts ($N=3$ across Seeds~[42, 100, 2026] for all four core arms; Seed~42 for external baselines \texttt{DER++}, \texttt{L2P}, and \texttt{O-LoRA}; plus $12{,}000$-rollout $n_{\text{eval}}=20$ zero-retrain verification on saved $K=100$ checkpoints).
 
 \begin{table}[ht!]
   \centering
@@ -648,13 +651,13 @@ Table~\ref{tab:seed_registry} documents the exact provenance of every LIBERO-100
 
 \begin{table}[ht!]
   \centering
-  \caption{Full LIBERO-100 ($K=10 \to 100$) Multi-Metric Continual Milestones under Strict Encoder Parity ($N=3$ across Seeds~[42, 100, 2026] for all four core arms; Seed~42 for external baselines DER++, L2P, O-LoRA).}
+  \caption{Full LIBERO-100 ($K=10 \to 100$) Multi-Metric Continual Milestones under Shared Frozen-Backbone Protocol ($N=3$ across Seeds~[42, 100, 2026] for all four core arms; Seed~42 for external baselines DER++, L2P, O-LoRA).}
   \label{tab:libero100_milestones}
   \fontsize{8.0pt}{9.8pt}\selectfont
   \setlength{\tabcolsep}{2.5pt}
   \begin{tabular}{llcccccc}
     \toprule
-    \textbf{$K$} & \textbf{Arm (Strict Parity)} & \textbf{Mean SR $\uparrow$} & \textbf{FR $\downarrow$} & \textbf{BWT $\uparrow$} & \textbf{Route $\uparrow$} & \textbf{Dup-Lang $\uparrow$} & \textbf{Bases} \\
+    \textbf{$K$} & \textbf{Arm (Shared Backbone)} & \textbf{Mean SR $\uparrow$} & \textbf{FR $\downarrow$} & \textbf{BWT $\uparrow$} & \textbf{Route $\uparrow$} & \textbf{Dup-Lang $\uparrow$} & \textbf{Bases} \\
     \midrule
     $K=10$ & Frozen MLP & $82.00 \pm 5.29$\% & $2.96 \pm 3.39$\% & $-2.96 \pm 3.39$\% & $\mathbf{100.00 \pm 0.00}$\% & $\mathbf{100.00 \pm 0.00}$\% & 10 \\
      & ER 5\% (Replay) & $58.67 \pm 6.11$\% & $25.19 \pm 8.41$\% & $-25.19 \pm 8.41$\% & --- & --- & 1 \\
@@ -709,7 +712,7 @@ Table~\ref{tab:seed_registry} documents the exact provenance of every LIBERO-100
   \setlength{\tabcolsep}{5pt}
   \begin{tabular}{lccccc}
     \toprule
-    \textbf{Method (4 Parity Arms)} & \textbf{Mean SR $\uparrow$} & \textbf{FR $\downarrow$} & \textbf{BWT $\uparrow$} & \textbf{Route $\uparrow$} & \textbf{Peak VRAM} \\
+    \textbf{Method (4 Shared-Backbone Arms)} & \textbf{Mean SR $\uparrow$} & \textbf{FR $\downarrow$} & \textbf{BWT $\uparrow$} & \textbf{Route $\uparrow$} & \textbf{Peak VRAM} \\
     \midrule
     Frozen Slot MLP (Baseline) & \textbf{100.0\%} & \textbf{0.0\%} & $\mathbf{+15.0}$\% & 100.0\% & 3695\,MB \\
     Experience Replay (5\%) & 88.0\% & 10.0\% & $-5.0$\% & --- & 3298\,MB \\
@@ -769,7 +772,7 @@ Splitting the 100-task continual stream at $K=100$ exposes the density-driven cr
 
 \begin{table}[ht!]
   \centering
-  \caption{Strict-Parity Experimental Protocol \& Architectural Hyperparameter Schedule (LIBERO-100 \& Meta-World, verified against code).}
+  \caption{Shared-Backbone Experimental Protocol \& Architectural Hyperparameter Schedule (LIBERO-100 \& Meta-World, verified against code).}
   \label{tab:hyperparams}
   \tblfont
   \setlength{\tabcolsep}{3.6pt}
