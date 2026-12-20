@@ -11,14 +11,28 @@
 
 **원본 시연 재생 없는(등록 시 경량 키 검증 벡터 $\le 96$개/태스크만 보관) Task-ID-free 초구면 라우팅·공유 운동 기저 기반 지속 시각운동 제어.** DTRA는 3개 학습 시드(`ddof=1` 표본표준편차)에서 LIBERO-100 최종 성공률 `87.00 ± 1.06%`를 달성하고, `n_eval=20` 무재학습 12,000롤아웃 검증(`85.20 ± 0.43%`)과 동일 인코더 외부 공인 CL 베이스라인(`DER++`, `L2P`, `O-LoRA`) 정면 비교를 완료했습니다.
 
-> **연구 세대와 범위 분리:** 이 저장소는 **ARIN $\to$ Drawing-VLA $\to$ ABK-VLA $\to$ DTRA v3.0–v6.0** 전체 연구 계보를 보관합니다.
-> 1. **1세대 (`v1_drawing_vla`):** `Drawing-VLA` v1.0.0 (ACT $K=16$ 폐루프 스케치 청킹 + Catmull-Rom 브러시, DOI `10.5281/zenodo.24122154`) 및 `ABK-VLA` v1.1.3 (클램프드 3차 B-스플라인 제어점 압축 $N_{\text{cp}}=6 \to H=16$ 및 시각 프로토타입 라우팅, DOI `10.5281/zenodo.24212130`).
-> 2. **2세대 본편 (`dtra`, DTRA v3.0):** LIBERO-100($K=100$), LIBERO-Goal 파일럿($K=5$), 3D Meta-World($K=8$) 단일 링 `Region` 아키텍처 본편 결과입니다.
-> 3. **v3 이후 체화 연속학습 확장 트랙 (`v4.0`–`v6.0`):** `DTRA v3.0` 프리프린트 본편 표와 엄격히 분리되어 `dtra/experiments/{robocasa_v4,calvin_v4,calvin_v5}/` 및 `dtra/outputs/calvin_v6/`에 아카이빙되어 있습니다. `v6.0`의 `OrganSystem2Planner`는 선행 **ARIN** 로드맵의 `Organ` 명칭을 차용한 경량 System 2 프로토타입입니다.
->
-> 전체 연구 이력은 [RESEARCH_LINEAGE.md](RESEARCH_LINEAGE.md), 최신 릴리즈 노트는 [RELEASE_NOTES_v3.1.0.md](RELEASE_NOTES_v3.1.0.md)(이전: [v3.0.0](RELEASE_NOTES_v3.0.0.md)), 상세 한국어 기술 안내는 [dtra/README_KO.md](dtra/README_KO.md), 버전 경계는 [dtra/PAPER_20P_OUTLINE.md](dtra/PAPER_20P_OUTLINE.md)를 참고하세요.
+> **유튜브 39KB 로봇팔 영상 보고 오셨나요?** 이 저장소는 **`DTRA v3.0 / v3.1` 23쪽 논문 동결본**(`LIBERO-100`, `Meta-World`, `Zenodo DOI: 10.5281/zenodo.24297711`)입니다. Raspberry Pi 5 실기에 들어간 **Zero-Autograd Organ 코어 + `39.3 KB` Stage-0 인공 망막 ONNX**는 별도 공개 저장소 [**`5Color/dtra-edge`**](https://github.com/5Color/dtra-edge)에 분리되어 있습니다.
 
-> **입력 조건:** 여기서 **Task-ID-free**는 추론 때 정수형 태스크 인덱스를 정책에 직접 전달하지 않는다는 뜻입니다. 라우팅 입력에는 두 카메라 특징(순수 RGB-D 트랙은 깊이 포함), 고유수용성 상태와 언어 임베딩이 포함됩니다. 언어 지시를 제공하는 평가는 순수 시각·고유수용성 관측만 사용하는 평가와 구분해야 합니다.
+### 단순 고정 백본 + kNN이랑 뭐가 다른가?
+
+| 병목 구간 | 단순 고정 백본 + kNN / Frozen MLP | DTRA v3.0 / v3.1 |
+| :--- | :--- | :--- |
+| 동일 지시어 (`Dup-Lang`, 30/100태스크) | 공통 장면·텍스트 성분에 묻혀 붕괴 (`Frozen MLP` `41.76 ± 2.56%`) | **조건부 Top-$M$ CMC**가 후보 평균 차감 후 재순위화 $\rightarrow$ **`99.68 ± 0.55%`** |
+| 순차 `K=100` 키 드리프트 / 침범 | 신규 태스크가 기존 보로노이 영역을 침범 | **No-Encroachment 마진 정제** ($\le 96$개 키 벡터, 원본 재생 0%) |
+| 행동 생성 구조 | 최근접 청크 단순 복붙 또는 헤드 $O(K)$ 증가 | **`C²` 3차 B-스플라인 + 공유 동결 기저 `27`개** (기저 슬롯 `-73%` / 전체 `-5.33%`, $\nabla_\theta=0$) |
+
+<details>
+<summary><strong>연구 세대와 범위 분리 안내 (ARIN → Drawing-VLA → ABK-VLA → DTRA v3.0–v6.0)</strong></summary>
+
+1. **1세대 (`v1_drawing_vla`):** `Drawing-VLA` v1.0.0 (ACT $K=16$ 폐루프 스케치 청킹 + Catmull-Rom 브러시, DOI `10.5281/zenodo.24122154`) 및 `ABK-VLA` v1.1.3 (클램프드 3차 B-스플라인 제어점 압축 $N_{\text{cp}}=6 \to H=16$ 및 시각 프로토타입 라우팅, DOI `10.5281/zenodo.24212130`).
+2. **2세대 본편 (`dtra`, DTRA v3.0):** LIBERO-100($K=100$), LIBERO-Goal 파일럿($K=5$), 3D Meta-World($K=8$) 단일 링 `Region` 아키텍처 본편 결과입니다.
+3. **v3 이후 체화 연속학습 확장 트랙 (`v4.0`–`v6.0`):** `DTRA v3.0` 프리프린트 본편 표와 엄격히 분리되어 `dtra/experiments/{robocasa_v4,calvin_v4,calvin_v5}/` 및 `dtra/outputs/calvin_v6/`에 아카이빙되어 있습니다. `v6.0`의 `OrganSystem2Planner`는 선행 **ARIN** 로드맵의 `Organ` 명칭을 차용한 경량 System 2 프로토타입입니다.
+
+전체 연구 이력은 [RESEARCH_LINEAGE.md](RESEARCH_LINEAGE.md), 최신 릴리즈 노트는 [RELEASE_NOTES_v3.1.0.md](RELEASE_NOTES_v3.1.0.md)(이전: [v3.0.0](RELEASE_NOTES_v3.0.0.md)), 상세 한국어 기술 안내는 [dtra/README_KO.md](dtra/README_KO.md), 버전 경계는 [dtra/PAPER_20P_OUTLINE.md](dtra/PAPER_20P_OUTLINE.md)를 참고하세요.
+
+**입력 조건:** 여기서 **Task-ID-free**는 추론 때 정수형 태스크 인덱스를 정책에 직접 전달하지 않는다는 뜻입니다. 라우팅 입력에는 두 카메라 특징(순수 RGB-D 트랙은 깊이 포함), 고유수용성 상태와 언어 임베딩이 포함됩니다. 언어 지시를 제공하는 평가는 순수 시각·고유수용성 관측만 사용하는 평가와 구분해야 합니다.
+
+</details>
 
 ---
 

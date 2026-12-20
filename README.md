@@ -13,12 +13,26 @@
 
 **Zero raw-demonstration replay, Task-ID-free continual visuomotor control with hyperspherical routing and shared motor bases (retaining lightweight $\le 96$-vector key-validation exemplars/task during registration): `87.00 ± 1.06%` final LIBERO-100 success across three training seeds (`ddof=1`, verified at `85.20 ± 0.43%` over 12,000 zero-retrain rollouts at `n_eval=20`, outperforming matched-encoder `DER++`, `L2P`, and `O-LoRA`).**
 
-> **Repository Separation Note:** This repository tracks the full **ARIN $\to$ Drawing-VLA $\to$ ABK-VLA $\to$ DTRA v3.0–v6.0** research lineage across two generations:
-> 1. **Gen 1 — `v1_drawing_vla` (`Drawing-VLA` v1.0.0 & `ABK-VLA` v1.1.3):** Closed-loop ACT sketch chunking ($K=16$, Catmull-Rom brush rendering in `Drawing-VLA`, DOI `10.5281/zenodo.24122154`) followed by clamped cubic B-Spline control-knot compression ($N_{\text{cp}}=6 \to H=16$), geometric DoG prototype routing, and continual 2D/3D benchmarks (`ABK-VLA`, DOI `10.5281/zenodo.24212130`).
-> 2. **Gen 2 — `dtra` (**DTRA v3.0 — Dynamic Topology Ring Architecture**, corresponding to [`5Color/dtra`](https://github.com/5Color/dtra)):** Resolves Voronoi encroachment, duplicate-instruction routing collapse, and $O(K)$ task-specific head growth across $K=100$ sequential 7-DoF LIBERO tasks via $\mathbb{S}^{63}$ topological ring isolation, Two-Stage Top-$M$ CMC, `SharedBasisBank` ($100 \to 27$ frozen primitive bases, `-73%`), and Two-Timescale Snap-Back (`post_snap_norm = 0.0000`).
-> 3. **Post-v3 Embodied Continual Tracks (`v4.0`–`v6.0`):** Strictly excluded from **DTRA v3.0** preprint tables and isolated under `dtra/experiments/{robocasa_v4,calvin_v4,calvin_v5}/` and `dtra/outputs/calvin_v6/` (archived alongside `outputs/{organ_v4,calvin_v4,calvin_v5,calvin_v6,robocasa}/`). Note that `v6.0`'s `OrganSystem2Planner` borrows the `Organ` name from **ARIN** as a lightweight System 2 routing prototype, distinct from the conceptual multi-ring $10^4\text{--}10^8$ `Organ` roadmap.
+> **Coming from the 39KB Robot Arm Video?** This repository is the **frozen `DTRA v3.0 / v3.1` preprint archive** (`LIBERO-100`, `Meta-World`, `Zenodo DOI: 10.5281/zenodo.24297711`). The standalone **Zero-Autograd Organ Core + `39.3 KB` Stage-0 artificial retina ONNX artifact** used on Raspberry Pi 5 lives at [**`5Color/dtra-edge`**](https://github.com/5Color/dtra-edge).
 
-> **Inference-input scope:** Task-ID-free means no integer task index is passed to the policy at inference. Routing uses dual-camera features (plus depth in pure RGB-D tracks), proprioception, and a language embedding; evaluations that provide language commands are command-conditioned, not observation-only.
+### Why Not Just Frozen Backbone + kNN?
+
+| Bottleneck | Naive Frozen Backbone + kNN / MLP | DTRA v3.0 / v3.1 |
+| :--- | :--- | :--- |
+| Identical prompts (`Dup-Lang`, 30/100 tasks) | Shared scene/text mean collapses lookup (`41.76 ± 2.56%` Frozen MLP) | **Conditional Top-$M$ CMC** subtracts candidate mean $\rightarrow$ **`99.68 ± 0.55%`** |
+| Sequential `K=100` key drift / overlap | New tasks encroach on prior Voronoi cells | **No-Encroachment margin refinement** ($\le 96$ key vecs/task, 0 raw replay) |
+| Action generation | Copies nearest raw chunk or grows $O(K)$ heads | **`C²` cubic B-Spline + `27` shared frozen bases** (`-73%` basis slots / `-5.33%` total params, $\nabla_\theta=0$) |
+
+<details>
+<summary><strong>Repository Separation & Research Lineage Note (ARIN → Drawing-VLA → ABK-VLA → DTRA v3.0–v6.0)</strong></summary>
+
+1. **Gen 1 — `v1_drawing_vla` (`Drawing-VLA` v1.0.0 & `ABK-VLA` v1.1.3):** Closed-loop ACT sketch chunking ($K=16$, Catmull-Rom brush rendering in `Drawing-VLA`, DOI `10.5281/zenodo.24122154`) followed by clamped cubic B-Spline control-knot compression ($N_{\text{cp}}=6 \to H=16$), geometric DoG prototype routing, and continual 2D/3D benchmarks (`ABK-VLA`, DOI `10.5281/zenodo.24212130`).
+2. **Gen 2 — `dtra` (**DTRA v3.0 — Dynamic Topology Ring Architecture**, corresponding to [`5Color/dtra`](https://github.com/5Color/dtra)):** Resolves Voronoi encroachment, duplicate-instruction routing collapse, and $O(K)$ task-specific head growth across $K=100$ sequential 7-DoF LIBERO tasks via $\mathbb{S}^{63}$ topological ring isolation, Two-Stage Top-$M$ CMC, `SharedBasisBank` ($100 \to 27$ frozen primitive bases, `-73%`), and Two-Timescale Snap-Back (`post_snap_norm = 0.0000`).
+3. **Post-v3 Embodied Continual Tracks (`v4.0`–`v6.0`):** Strictly excluded from **DTRA v3.0** preprint tables and isolated under `dtra/experiments/{robocasa_v4,calvin_v4,calvin_v5}/` and `dtra/outputs/calvin_v6/` (archived alongside `outputs/{organ_v4,calvin_v4,calvin_v5,calvin_v6,robocasa}/`). Note that `v6.0`'s `OrganSystem2Planner` borrows the `Organ` name from **ARIN** as a lightweight System 2 routing prototype, distinct from the conceptual multi-ring $10^4\text{--}10^8$ `Organ` roadmap.
+
+**Inference-input scope:** Task-ID-free means no integer task index is passed to the policy at inference. Routing uses dual-camera features (plus depth in pure RGB-D tracks), proprioception, and a language embedding; evaluations that provide language commands are command-conditioned, not observation-only.
+
+</details>
 
 For the complete hypothesis-by-hypothesis chronology, see [**RESEARCH_LINEAGE.md**](RESEARCH_LINEAGE.md), [**RELEASE_NOTES_v3.1.0.md**](RELEASE_NOTES_v3.1.0.md) (prior: [v3.0.0](RELEASE_NOTES_v3.0.0.md)), [**dtra/README.md**](dtra/README.md), and [**dtra/PAPER_20P_OUTLINE.md**](dtra/PAPER_20P_OUTLINE.md).
 
